@@ -35,7 +35,17 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     }
   }, [currentUser, userProfile, loading, allowedRoles, setLocation]);
 
-  if (loading || !currentUser || (allowedRoles && userProfile && !allowedRoles.includes(userProfile.role))) {
+  // Show spinner while auth or profile is still resolving
+  if (loading || !currentUser || !userProfile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner className="h-8 w-8 text-primary" />
+      </div>
+    );
+  }
+
+  // Wrong role — redirect is handled by useEffect above, show spinner meanwhile
+  if (allowedRoles && !allowedRoles.includes(userProfile.role)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner className="h-8 w-8 text-primary" />

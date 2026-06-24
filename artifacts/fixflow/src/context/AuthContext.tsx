@@ -2,11 +2,9 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { 
   User, 
   onAuthStateChanged, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
   signOut 
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/firebase/config";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,33 +36,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    let unsubProfile: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      // Clean up the previous profile listener whenever auth state changes
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+
       setCurrentUser(user);
+
       if (user) {
-        try {
-          const docRef = doc(db, "users", user.uid);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setUserProfile({ uid: user.uid, ...docSnap.data() } as UserProfile);
-          } else {
-            console.error("User profile not found in Firestore");
-            setUserProfile(null);
+        // Use onSnapshot so we reactively pick up the doc even if it's written
+        // a moment after auth state fires (e.g. right after registration)
+        const docRef = doc(db, "users", user.uid);
+        unsubProfile = onSnapshot(
+          docRef,
+          (snap) => {
+            if (snap.exists()) {
+              setUserProfile({ uid: user.uid, ...snap.data() } as UserProfile);
+            } else {
+              setUserProfile(null);
+            }
+            setLoading(false);
+          },
+          (error) => {
+            console.error("Error fetching user profile:", error);
+            toast({
+              title: "Error loading profile",
+              description: "Could not read user data. Check Firestore rules.",
+              variant: "destructive",
+            });
+            setLoading(false);
           }
-        } catch (error: any) {
-          console.error("Error fetching user profile:", error);
-          toast({
-            title: "Error loading profile",
-            description: "Could not read user data. Please check your permissions.",
-            variant: "destructive"
-          });
-        }
+        );
       } else {
         setUserProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      unsubAuth();
+      if (unsubProfile) unsubProfile();
+    };
   }, [toast]);
 
   const logout = async () => {

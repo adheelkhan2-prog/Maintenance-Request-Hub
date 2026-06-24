@@ -43,7 +43,10 @@ export default function Register() {
       await setDoc(doc(db, "users", user.uid), userData);
 
       toast({ title: "Account created successfully" });
-      setLocation("/");
+      // Redirect directly to role dashboard — avoids the root redirect race
+      if (role === "admin") setLocation("/admin/dashboard");
+      else if (role === "technician") setLocation("/technician/dashboard");
+      else setLocation("/tenant/requests");
     } catch (err: any) {
       toast({
         title: "Registration failed",
