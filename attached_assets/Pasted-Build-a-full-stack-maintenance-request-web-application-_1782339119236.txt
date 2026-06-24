@@ -1,0 +1,250 @@
+Build a full-stack maintenance request web application called "FixFlow" with 3 user roles: Admin, Maintenance Technician, and Tenant. Use React (Vite) for the frontend and Firebase for the backend (Auth, Firestore, Storage).
+
+---
+
+🎨 DESIGN SYSTEM
+
+Brand color: #1D4ED8 (blue)
+Font: Inter (Google Fonts)
+Background: #F8FAFC (page), #FFFFFF (cards)
+Border style: 0.5px solid #E2E8F0
+Border radius: 8px (components), 12px (cards)
+No gradients. No heavy shadows. Flat, clean, professional.
+
+Status pill colors:
+- Open: background #FEF3C7, text #92400E
+- In Progress: background #DBEAFE, text #1E40AF
+- Resolved: background #DCFCE7, text #166534
+- Urgent: background #FEE2E2, text #991B1B
+
+Priority dots:
+- High: #EF4444
+- Medium: #F59E0B
+- Low: #9CA3AF
+
+---
+
+🔐 AUTHENTICATION & ROLES
+
+Use Firebase Auth (email + password).
+On registration, assign one of three roles stored in Firestore under /users/{uid}:
+- admin
+- technician
+- tenant
+
+After login, read the user's role from Firestore and redirect to their role-specific dashboard.
+
+---
+
+📁 FIRESTORE STRUCTURE
+
+/users/{uid}
+  - name: string
+  - email: string
+  - role: "admin" | "technician" | "tenant"
+  - unit: string (tenants only)
+  - specialization: string (technicians only)
+  - createdAt: timestamp
+
+/requests/{requestId}
+  - title: string
+  - description: string
+  - category: "Plumbing" | "Electrical" | "HVAC" | "Structural" | "Appliances" | "Pest Control" | "Other"
+  - priority: "Low" | "Medium" | "High"
+  - status: "Open" | "In Progress" | "Resolved" | "Urgent"
+  - unit: string
+  - tenantId: string
+  - tenantName: string
+  - assignedTo: string (technician uid or "Unassigned")
+  - assignedName: string
+  - photoURLs: array of strings
+  - notes: array of { author, text, timestamp }
+  - createdAt: timestamp
+  - updatedAt: timestamp
+  - resolvedAt: timestamp | null
+
+---
+
+🖥️ TOP NAVIGATION BAR (all roles)
+
+- Left: Logo — blue square icon (wrench icon) + "FixFlow" bold + "Maintenance Portal" subtitle small gray
+- Center: nothing
+- Right: Avatar circle with initials + user name chip
+
+---
+
+📌 SIDEBAR NAVIGATION (role-based)
+
+Admin sidebar:
+  - Dashboard
+  - All Requests (badge showing open count)
+  - Team
+  - Reports
+  - Settings
+
+Technician sidebar:
+  - Dashboard
+  - My Jobs (badge showing active count)
+  - Reports
+  - Settings
+
+Tenant sidebar:
+  - My Requests
+  - Submit New Request
+  - Settings
+
+---
+
+👤 ROLE: ADMIN
+
+Dashboard page:
+  - 4 metric cards in a row:
+    · Open Requests (count)
+    · In Progress (count)
+    · Resolved this month (count)
+    · Average resolution time (in days)
+  - Two columns below:
+    · Left: "Recent Requests" card — list of latest 5 requests with category icon, title, submitter name, time ago, status pill
+    · Right: "Team Availability" card — list of technicians with avatar, name, specialization, workload progress bar, availability status pill
+
+All Requests page:
+  - Filter bar: status dropdown, category dropdown, search input
+  - Table with columns: ID, Issue title, Unit, Priority dot + label, Assigned technician, Status pill, Actions
+  - Actions: "Assign" button opens a dropdown of technicians, "View" button opens request detail modal
+
+Request Detail Modal:
+  - Full description
+  - Photo gallery if photos exist
+  - Status change dropdown
+  - Assign technician dropdown
+  - Notes/activity log thread
+  - Timestamps
+
+Team page:
+  - Grid of technician cards:
+    · Avatar circle with initials
+    · Name, specialization, level
+    · Skill tags (e.g. "Electrical", "Wiring")
+    · Active job count
+    · Availability status pill
+  - "Add Member" button at top right — opens a form to invite a new technician by email
+
+Reports page:
+  - 4 metric cards: Requests this month, Avg response time, Tenant satisfaction (placeholder 4.7/5), Cost (placeholder)
+  - Horizontal bar chart: Requests by category (Plumbing, Electrical, HVAC, Structural, Other) using progress bars with percentage labels
+  - "Export PDF" button (can be placeholder)
+
+---
+
+🔧 ROLE: MAINTENANCE TECHNICIAN
+
+Dashboard page:
+  - Summary cards: Active Jobs, Completed this month, Avg completion time
+  - List of their 3 most recent assigned jobs with status and priority
+
+My Jobs page:
+  - Tab bar: Active | Scheduled | Completed
+  - Each job displayed as a card:
+    · Request ID + title
+    · Unit number + tenant name + time ago
+    · Priority status pill
+    · Description excerpt in a gray box
+    · Action buttons: "Log Time", "Add Note", "Mark Resolved"
+  - "Log Time" opens a small inline input to enter hours spent
+  - "Add Note" opens an inline textarea that appends to the notes array in Firestore
+  - "Mark Resolved" updates Firestore status to "Resolved" and sets resolvedAt timestamp
+
+---
+
+🏠 ROLE: TENANT
+
+My Requests page:
+  - List of all requests submitted by this tenant
+  - Each row: category icon, title, request ID, date, status pill
+  - Click a row to open a read-only Request Detail view showing:
+    · Status timeline (Submitted → Assigned → In Progress → Resolved)
+    · Technician assigned (name)
+    · Notes from technician visible to tenant
+
+Submit New Request page:
+  - Form fields:
+    · Issue type (select: Plumbing, Electrical, HVAC, Structural, Appliances, Pest Control, Other)
+    · Description (textarea)
+    · Preferred time (select: Any time, Morning, Afternoon, Evening)
+    · Priority (select: Normal, Urgent, Emergency)
+    · Photo upload (Firebase Storage, multiple files allowed)
+  - Submit button: saves to Firestore /requests with status "Open", sends a confirmation
+  - Blue info box below the form: "For emergencies like gas leaks or flooding, call: [phone number]"
+
+---
+
+📬 NOTIFICATIONS (optional but include structure)
+
+When a request status changes:
+- Update Firestore
+- (Placeholder) Trigger an email notification to the tenant via a Firebase Cloud Function
+
+---
+
+🗂️ FILE STRUCTURE
+
+/src
+  /components
+    Topbar.jsx
+    Sidebar.jsx
+    StatusPill.jsx
+    MetricCard.jsx
+    RequestRow.jsx
+    RequestModal.jsx
+    TechCard.jsx
+  /pages
+    /admin
+      Dashboard.jsx
+      AllRequests.jsx
+      Team.jsx
+      Reports.jsx
+    /technician
+      Dashboard.jsx
+      MyJobs.jsx
+    /tenant
+      MyRequests.jsx
+      SubmitRequest.jsx
+  /context
+    AuthContext.jsx
+  /firebase
+    config.js
+    auth.js
+    firestore.js
+    storage.js
+  App.jsx
+  main.jsx
+
+---
+
+⚙️ SETUP INSTRUCTIONS
+
+1. Create a Firebase project and enable:
+   - Authentication (Email/Password)
+   - Firestore Database
+   - Storage
+
+2. Add Firebase config to /src/firebase/config.js using environment variables:
+   VITE_FIREBASE_API_KEY
+   VITE_FIREBASE_AUTH_DOMAIN
+   VITE_FIREBASE_PROJECT_ID
+   VITE_FIREBASE_STORAGE_BUCKET
+   VITE_FIREBASE_MESSAGING_SENDER_ID
+   VITE_FIREBASE_APP_ID
+
+3. Install dependencies:
+   npm install firebase react-router-dom
+
+4. Set Firestore rules to allow authenticated users to read/write their own data only. Admins can read/write all documents.
+
+---
+
+SEED DATA
+
+On first load (if no requests exist), seed Firestore with 5 sample requests across different categories, priorities, and statuses so the UI is not empty.
+
+Build the complete application. Make it fully functional, not a mockup. Every button should work, every form should write to Firestore, and every page should read live data.
