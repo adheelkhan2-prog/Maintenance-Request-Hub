@@ -107,11 +107,15 @@ export function RequestModal({ requestId, open, onOpenChange }: RequestModalProp
     }
   };
 
-  if (!request) return null;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        {!request ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+          </div>
+        ) : (
+        <>
         <DialogHeader className="p-6 border-b pb-4 shrink-0">
           <div className="flex items-start justify-between">
             <div>
@@ -260,6 +264,8 @@ export function RequestModal({ requestId, open, onOpenChange }: RequestModalProp
             </div>
           </div>
         </div>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -30,12 +30,15 @@ import TenantSettings from "@/pages/tenant/Settings";
 import { useEffect } from "react";
 import { collection, getDocs, setDoc, doc, Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/config";
+import { useAuth } from "@/context/AuthContext";
 
 const queryClient = new QueryClient();
 
-// Seed data function
+// Seed data function - only runs when a user is authenticated
 function SeedData() {
+  const { currentUser } = useAuth();
   useEffect(() => {
+    if (!currentUser) return;
     const seedDB = async () => {
       try {
         const reqSnap = await getDocs(collection(db, "requests"));
@@ -161,7 +164,7 @@ function SeedData() {
       }
     };
     seedDB();
-  }, []);
+  }, [currentUser]);
   return null;
 }
 
@@ -186,12 +189,30 @@ function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Redirects root to login, or handles logic inside ProtectedRoute
+// Redirects root based on auth state and role
 function RootRedirect() {
+  const { currentUser, userProfile, loading } = useAuth();
   const [, setLocation] = useLocation();
   useEffect(() => {
-    setLocation("/login");
-  }, [setLocation]);
+    if (loading) return;
+    if (!currentUser) {
+      setLocation("/login");
+    } else if (userProfile) {
+      switch (userProfile.role) {
+        case "admin":
+          setLocation("/admin/dashboard");
+          break;
+        case "technician":
+          setLocation("/technician/dashboard");
+          break;
+        case "tenant":
+          setLocation("/tenant/requests");
+          break;
+        default:
+          setLocation("/login");
+      }
+    }
+  }, [currentUser, userProfile, loading, setLocation]);
   return null;
 }
 
