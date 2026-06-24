@@ -193,11 +193,14 @@ function Layout({ children }: { children: React.ReactNode }) {
 function RootRedirect() {
   const { currentUser, userProfile, loading } = useAuth();
   const [, setLocation] = useLocation();
+
   useEffect(() => {
     if (loading) return;
     if (!currentUser) {
       setLocation("/login");
-    } else if (userProfile) {
+      return;
+    }
+    if (userProfile) {
       switch (userProfile.role) {
         case "admin":
           setLocation("/admin/dashboard");
@@ -213,6 +216,35 @@ function RootRedirect() {
       }
     }
   }, [currentUser, userProfile, loading, setLocation]);
+
+  // Authenticated but profile failed to load (e.g. Firestore not yet enabled)
+  if (!loading && currentUser && !userProfile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+        <div className="text-center max-w-md space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive text-2xl">⚠️</div>
+          <h2 className="text-xl font-semibold">Firestore Not Connected</h2>
+          <p className="text-muted-foreground text-sm">
+            Your account is authenticated but your profile couldn't be loaded. Firestore Database hasn't been enabled yet in your Firebase project.
+          </p>
+          <ol className="text-sm text-left bg-white border rounded-lg p-4 space-y-2 text-muted-foreground">
+            <li><span className="font-medium text-foreground">1.</span> Go to <strong>Firebase Console → Firestore Database</strong></li>
+            <li><span className="font-medium text-foreground">2.</span> Click <strong>Create database</strong> → choose <strong>Start in test mode</strong></li>
+            <li><span className="font-medium text-foreground">3.</span> Go to the <strong>Rules</strong> tab and publish:</li>
+            <li className="bg-muted rounded p-2 font-mono text-xs break-all">{"allow read, write: if request.auth != null;"}</li>
+            <li><span className="font-medium text-foreground">4.</span> Reload this page</li>
+          </ol>
+          <button
+            onClick={() => window.location.reload()}
+            className="w-full py-2 px-4 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            Reload Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return null;
 }
 
