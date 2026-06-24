@@ -6,9 +6,9 @@ import { auth } from "@/firebase/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Wrench } from "lucide-react";
+import { LayoutGrid, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -23,8 +23,6 @@ export default function Login() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: "Logged in successfully" });
-      // OnAuthChange in AuthContext handles redirect via ProtectedRoute normally, 
-      // but we can just redirect to dashboard/index and let it sort it out
       setLocation("/");
     } catch (err: any) {
       toast({
@@ -38,64 +36,98 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md shadow-lg border-muted">
-        <CardHeader className="space-y-2 text-center pb-6">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-white mb-4">
-            <Wrench className="h-6 w-6" />
+    <div className="w-full min-h-screen grid lg:grid-cols-2 bg-background font-sans">
+      {/* Left split - Image */}
+      <div className="relative hidden lg:flex flex-col bg-muted text-white">
+        <div className="absolute inset-0 bg-[url('/login-bg.png')] bg-cover bg-center" />
+        <div className="absolute inset-0 bg-slate-950/40 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
+        
+        <div className="relative z-20 flex p-10 items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded bg-primary text-primary-foreground shadow-lg">
+            <LayoutGrid className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
-          <CardDescription>
-            Enter your credentials to access the portal
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          <div className="flex flex-col">
+            <span className="text-2xl font-bold leading-none tracking-tight">FixFlow</span>
+            <span className="text-xs font-semibold uppercase tracking-widest text-primary">Command Center</span>
+          </div>
+        </div>
+
+        <div className="relative z-20 mt-auto p-10 max-w-lg">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+            <blockquote className="space-y-2">
+              <p className="text-3xl font-medium leading-tight">
+                "The central nervous system for modern property maintenance and infrastructure."
+              </p>
+            </blockquote>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Right split - Form */}
+      <div className="flex items-center justify-center p-8">
+        <motion.div 
+          className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[400px]"
+          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <div className="flex flex-col space-y-2 text-center lg:text-left mb-4">
+            <div className="flex justify-center lg:hidden mb-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded bg-primary text-primary-foreground shadow-lg">
+                <LayoutGrid className="h-6 w-6" />
+              </div>
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight">Access Portal</h1>
+            <p className="text-sm text-muted-foreground">
+              Enter your credentials to manage operations.
+            </p>
+          </div>
+
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="font-semibold">Corporate Email</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="name@example.com"
                 required
+                className="h-12 bg-muted/50 border-muted focus-visible:ring-primary"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="input-email"
               />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-              </div>
+              <Label htmlFor="password" className="font-semibold">Password</Label>
               <Input
                 id="password"
                 type="password"
                 required
+                className="h-12 bg-muted/50 border-muted focus-visible:ring-primary"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 data-testid="input-password"
               />
             </div>
-            <Button className="w-full mt-2" type="submit" disabled={loading} data-testid="button-login">
-              {loading ? "Signing in..." : "Sign in"}
+            <Button className="w-full h-12 text-base font-semibold shadow-md" type="submit" disabled={loading} data-testid="button-login">
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Authenticate"}
             </Button>
           </form>
-        </CardContent>
-        <CardFooter className="flex flex-col items-center justify-center border-t p-6 pb-6">
-          <div className="text-sm text-muted-foreground text-center">
-            Don't have an account?{" "}
-            <Link href="/register" className="font-medium text-primary hover:underline" data-testid="link-register">
-              Sign up
+
+          <div className="text-sm text-center text-muted-foreground pt-4">
+            New to the team?{" "}
+            <Link href="/register" className="font-semibold text-primary hover:underline" data-testid="link-register">
+              Request access
             </Link>
           </div>
-          <div className="text-xs text-muted-foreground mt-4 p-3 bg-muted rounded-md w-full text-center">
-            <p className="font-medium mb-1">Demo Credentials</p>
+
+          <div className="mt-8 border rounded-lg bg-muted/30 p-4 text-xs text-muted-foreground space-y-2 font-mono">
+            <p className="font-semibold font-sans text-foreground">Test Credentials</p>
             <p>Admin: admin@fixflow.com / password123</p>
             <p>Tenant: tenant@fixflow.com / password123</p>
             <p>Tech: tech@fixflow.com / password123</p>
           </div>
-        </CardFooter>
-      </Card>
+        </motion.div>
+      </div>
     </div>
   );
 }

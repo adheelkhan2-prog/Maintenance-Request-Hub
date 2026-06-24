@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 import { 
   LayoutDashboard, 
   ListTodo, 
@@ -58,7 +59,7 @@ export function Sidebar() {
     ],
     tenant: [
       { href: "/tenant/requests", label: "My Requests", icon: Inbox },
-      { href: "/tenant/submit", label: "Submit New Request", icon: PlusCircle },
+      { href: "/tenant/submit", label: "Submit Request", icon: PlusCircle },
       { href: "/tenant/settings", label: "Settings", icon: Settings },
     ],
   };
@@ -66,27 +67,39 @@ export function Sidebar() {
   const navLinks = links[userProfile.role] || [];
 
   return (
-    <aside className="w-64 flex-shrink-0 border-r bg-white h-[calc(100vh-4rem)] sticky top-16">
-      <nav className="flex flex-col gap-1 p-4">
+    <aside className="w-64 flex-shrink-0 border-r border-sidebar-border bg-sidebar h-[calc(100vh-4rem)] sticky top-16 text-sidebar-foreground">
+      <nav className="flex flex-col gap-2 p-4 mt-2">
+        <div className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider mb-2 px-3">
+          {userProfile.role} Portal
+        </div>
         {navLinks.map((link) => {
           const isActive = location === link.href || location.startsWith(link.href + "/");
           return (
             <Link key={link.href} href={link.href}>
               <div
-                className={cn(
-                  "flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer",
-                  isActive 
-                    ? "bg-primary/10 text-primary" 
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
+                className="relative group flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer"
                 data-testid={`nav-link-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
               >
-                <div className="flex items-center gap-3">
-                  <link.icon className="h-4 w-4" />
+                {isActive && (
+                  <motion.div
+                    layoutId="sidebar-active"
+                    className="absolute inset-0 bg-sidebar-accent rounded-md border-l-4 border-primary"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                  />
+                )}
+                {!isActive && (
+                  <div className="absolute inset-0 bg-sidebar-accent/50 opacity-0 group-hover:opacity-100 rounded-md transition-opacity" />
+                )}
+                
+                <div className={cn("relative z-10 flex items-center gap-3", isActive ? "text-primary" : "text-sidebar-foreground/80 group-hover:text-sidebar-foreground")}>
+                  <link.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground")} />
                   {link.label}
                 </div>
+                
                 {link.badge !== undefined && link.badge > 0 && (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold">
+                  <span className="relative z-10 flex h-5 min-w-[20px] px-1 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold shadow-sm">
                     {link.badge}
                   </span>
                 )}

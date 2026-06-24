@@ -7,16 +7,16 @@ interface StatusPillProps {
 
 export function StatusPill({ status, className }: StatusPillProps) {
   const styles = {
-    "Open": "bg-[#FEF3C7] text-[#92400E]",
-    "In Progress": "bg-[#DBEAFE] text-[#1E40AF]",
-    "Resolved": "bg-[#DCFCE7] text-[#166534]",
-    "Urgent": "bg-[#FEE2E2] text-[#991B1B]",
+    "Open": "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-500 dark:border-amber-500/20",
+    "In Progress": "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20",
+    "Resolved": "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20",
+    "Urgent": "bg-red-100 text-red-800 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-bold uppercase tracking-wider whitespace-nowrap border",
         styles[status],
         className
       )}
@@ -29,15 +29,15 @@ export function StatusPill({ status, className }: StatusPillProps) {
 
 export function PriorityDot({ priority, className }: { priority: "Low" | "Medium" | "High", className?: string }) {
   const colors = {
-    "High": "bg-[#EF4444]",
-    "Medium": "bg-[#F59E0B]",
-    "Low": "bg-[#9CA3AF]",
+    "High": "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]",
+    "Medium": "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]",
+    "Low": "bg-slate-400",
   };
 
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
+    <div className={cn("flex items-center gap-2", className)}>
       <span className={cn("h-2 w-2 rounded-full", colors[priority])} />
-      <span className="text-sm text-muted-foreground">{priority}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{priority}</span>
     </div>
   );
 }

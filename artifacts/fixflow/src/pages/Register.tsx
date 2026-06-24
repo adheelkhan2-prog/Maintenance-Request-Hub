@@ -6,11 +6,11 @@ import { auth, db } from "@/firebase/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Wrench } from "lucide-react";
+import { LayoutGrid, Loader2 } from "lucide-react";
 import { UserRole } from "@/context/AuthContext";
+import { motion } from "framer-motion";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -42,8 +42,7 @@ export default function Register() {
 
       await setDoc(doc(db, "users", user.uid), userData);
 
-      toast({ title: "Account created successfully" });
-      // Redirect directly to role dashboard — avoids the root redirect race
+      toast({ title: "Profile generated successfully" });
       if (role === "admin") setLocation("/admin/dashboard");
       else if (role === "technician") setLocation("/technician/dashboard");
       else setLocation("/tenant/requests");
@@ -59,57 +58,94 @@ export default function Register() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4 py-12">
-      <Card className="w-full max-w-md shadow-lg border-muted">
-        <CardHeader className="space-y-2 text-center pb-6">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-white mb-4">
-            <Wrench className="h-6 w-6" />
+    <div className="w-full min-h-screen grid lg:grid-cols-2 bg-background font-sans">
+      {/* Left split - Image */}
+      <div className="relative hidden lg:flex flex-col bg-muted text-white">
+        <div className="absolute inset-0 bg-[url('/login-bg.png')] bg-cover bg-center" />
+        <div className="absolute inset-0 bg-slate-950/50 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
+        
+        <div className="relative z-20 flex p-10 items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded bg-primary text-primary-foreground shadow-lg">
+            <LayoutGrid className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
-          <CardDescription>
-            Join FixFlow to manage maintenance requests
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          <div className="flex flex-col">
+            <span className="text-2xl font-bold leading-none tracking-tight">FixFlow</span>
+            <span className="text-xs font-semibold uppercase tracking-widest text-primary">Command Center</span>
+          </div>
+        </div>
+
+        <div className="relative z-20 mt-auto p-10 max-w-lg">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+            <blockquote className="space-y-2">
+              <p className="text-3xl font-medium leading-tight">
+                "Efficient infrastructure starts with the right personnel."
+              </p>
+            </blockquote>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Right split - Form */}
+      <div className="flex items-center justify-center p-8 overflow-y-auto">
+        <motion.div 
+          className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[400px] py-12 lg:py-0"
+          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <div className="flex flex-col space-y-2 text-center lg:text-left mb-2">
+            <div className="flex justify-center lg:hidden mb-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded bg-primary text-primary-foreground shadow-lg">
+                <LayoutGrid className="h-6 w-6" />
+              </div>
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight">Onboarding</h1>
+            <p className="text-sm text-muted-foreground">
+              Configure your personnel profile for system access.
+            </p>
+          </div>
+
           <form onSubmit={handleRegister} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name" className="font-semibold">Full Name</Label>
               <Input
                 id="name"
                 required
+                className="h-11 bg-muted/50 border-muted focus-visible:ring-primary"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 data-testid="input-name"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="font-semibold">Corporate Email</Label>
               <Input
                 id="email"
                 type="email"
                 required
+                className="h-11 bg-muted/50 border-muted focus-visible:ring-primary"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="input-email"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="font-semibold">Secure Password</Label>
               <Input
                 id="password"
                 type="password"
                 required
                 minLength={6}
+                className="h-11 bg-muted/50 border-muted focus-visible:ring-primary"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 data-testid="input-password"
               />
             </div>
             
-            <div className="space-y-2 pt-2 border-t mt-4">
-              <Label>Account Role</Label>
+            <div className="space-y-2 pt-2">
+              <Label className="font-semibold">Authorization Level</Label>
               <Select value={role} onValueChange={(val: UserRole) => setRole(val)}>
-                <SelectTrigger data-testid="select-role">
+                <SelectTrigger className="h-11 bg-muted/50 border-muted" data-testid="select-role">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -121,23 +157,25 @@ export default function Register() {
             </div>
 
             {role === "tenant" && (
-              <div className="space-y-2">
-                <Label htmlFor="unit">Unit / Apartment Number</Label>
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-2">
+                <Label htmlFor="unit" className="font-semibold">Designated Unit</Label>
                 <Input
                   id="unit"
                   required
+                  placeholder="e.g. 4B"
+                  className="h-11 bg-muted/50 border-muted focus-visible:ring-primary"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   data-testid="input-unit"
                 />
-              </div>
+              </motion.div>
             )}
 
             {role === "technician" && (
-              <div className="space-y-2">
-                <Label htmlFor="specialization">Specialization</Label>
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-2">
+                <Label htmlFor="specialization" className="font-semibold">Specialization</Label>
                 <Select value={specialization} onValueChange={setSpecialization}>
-                  <SelectTrigger data-testid="select-specialization">
+                  <SelectTrigger className="h-11 bg-muted/50 border-muted" data-testid="select-specialization">
                     <SelectValue placeholder="Select specialization" />
                   </SelectTrigger>
                   <SelectContent>
@@ -148,23 +186,22 @@ export default function Register() {
                     <SelectItem value="Appliances">Appliances</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </motion.div>
             )}
 
-            <Button className="w-full mt-4" type="submit" disabled={loading} data-testid="button-register">
-              {loading ? "Creating account..." : "Create account"}
+            <Button className="w-full h-12 mt-4 text-base font-semibold shadow-md" type="submit" disabled={loading} data-testid="button-register">
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Initialize Profile"}
             </Button>
           </form>
-        </CardContent>
-        <CardFooter className="flex justify-center border-t p-6 pb-6">
-          <div className="text-sm text-muted-foreground text-center">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-primary hover:underline" data-testid="link-login">
+
+          <div className="text-sm text-center text-muted-foreground pt-2">
+            Already authorized?{" "}
+            <Link href="/login" className="font-semibold text-primary hover:underline" data-testid="link-login">
               Sign in
             </Link>
           </div>
-        </CardFooter>
-      </Card>
+        </motion.div>
+      </div>
     </div>
   );
 }
