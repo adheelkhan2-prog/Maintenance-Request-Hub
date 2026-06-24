@@ -6,7 +6,6 @@ import {
 } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/firebase/config";
-import { useToast } from "@/hooks/use-toast";
 
 export type UserRole = "admin" | "technician" | "tenant";
 
@@ -20,10 +19,13 @@ export interface UserProfile {
   createdAt: any;
 }
 
+export type ProfileErrorCode = "unavailable" | "not-found" | null;
+
 interface AuthContextType {
   currentUser: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  profileErrorCode: ProfileErrorCode;
   logout: () => Promise<void>;
 }
 
@@ -33,41 +35,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+  const [profileErrorCode, setProfileErrorCode] = useState<ProfileErrorCode>(null);
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
 
     const unsubAuth = onAuthStateChanged(auth, (user) => {
-      // Clean up the previous profile listener whenever auth state changes
       if (unsubProfile) {
         unsubProfile();
         unsubProfile = null;
       }
 
       setCurrentUser(user);
+      setProfileErrorCode(null);
 
       if (user) {
-        // Use onSnapshot so we reactively pick up the doc even if it's written
-        // a moment after auth state fires (e.g. right after registration)
         const docRef = doc(db, "users", user.uid);
         unsubProfile = onSnapshot(
           docRef,
           (snap) => {
             if (snap.exists()) {
               setUserProfile({ uid: user.uid, ...snap.data() } as UserProfile);
+              setProfileErrorCode(null);
             } else {
               setUserProfile(null);
+              setProfileErrorCode("not-found");
             }
             setLoading(false);
           },
           (error) => {
             console.error("Error fetching user profile:", error);
-            toast({
-              title: "Error loading profile",
-              description: "Could not read user data. Check Firestore rules.",
-              variant: "destructive",
-            });
+            setUserProfile(null);
+            setProfileErrorCode("unavailable");
             setLoading(false);
           }
         );
@@ -81,22 +80,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubAuth();
       if (unsubProfile) unsubProfile();
     };
-  }, [toast]);
+  }, []);
 
   const logout = async () => {
     try {
       await signOut(auth);
     } catch (error: any) {
-      toast({
-        title: "Logout Failed",
-        description: error.message,
-        variant: "destructive",
-      });
+      console.error("Logout failed:", error);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, loading, logout }}>
+    <AuthContext.Provider value={{ currentUser, userProfile, loading, profileErrorCode, logout }}>
       {children}
     </AuthContext.Provider>
   );

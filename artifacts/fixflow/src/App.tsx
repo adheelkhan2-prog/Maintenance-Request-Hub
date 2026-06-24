@@ -27,10 +27,10 @@ import MyRequests from "@/pages/tenant/MyRequests";
 import SubmitRequest from "@/pages/tenant/SubmitRequest";
 import TenantSettings from "@/pages/tenant/Settings";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { collection, getDocs, setDoc, doc, Timestamp } from "firebase/firestore";
 import { db } from "@/firebase/config";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, UserRole } from "@/context/AuthContext";
 
 const queryClient = new QueryClient();
 
@@ -191,53 +191,48 @@ function Layout({ children }: { children: React.ReactNode }) {
 
 // Redirects root based on auth state and role
 function RootRedirect() {
-  const { currentUser, userProfile, loading } = useAuth();
+  const { currentUser, userProfile, loading, profileErrorCode, logout } = useAuth();
   const [, setLocation] = useLocation();
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<UserRole>("tenant");
+  const [unit, setUnit] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (loading) return;
-    if (!currentUser) {
-      setLocation("/login");
-      return;
-    }
+    if (!currentUser) { setLocation("/login"); return; }
     if (userProfile) {
       switch (userProfile.role) {
-        case "admin":
-          setLocation("/admin/dashboard");
-          break;
-        case "technician":
-          setLocation("/technician/dashboard");
-          break;
-        case "tenant":
-          setLocation("/tenant/requests");
-          break;
-        default:
-          setLocation("/login");
+        case "admin": setLocation("/admin/dashboard"); break;
+        case "technician": setLocation("/technician/dashboard"); break;
+        case "tenant": setLocation("/tenant/requests"); break;
+        default: setLocation("/login");
       }
     }
   }, [currentUser, userProfile, loading, setLocation]);
 
-  // Authenticated but profile failed to load (e.g. Firestore not yet enabled)
-  if (!loading && currentUser && !userProfile) {
+  if (loading) return null;
+  if (!currentUser) return null;
+  if (userProfile) return null;
+
+  // Firestore itself is unreachable
+  if (profileErrorCode === "unavailable") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
         <div className="text-center max-w-md space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive text-2xl">⚠️</div>
-          <h2 className="text-xl font-semibold">Firestore Not Connected</h2>
+          <div className="text-3xl">⚠️</div>
+          <h2 className="text-xl font-semibold">Firestore Not Reachable</h2>
           <p className="text-muted-foreground text-sm">
-            Your account is authenticated but your profile couldn't be loaded. Firestore Database hasn't been enabled yet in your Firebase project.
+            Firestore Database isn't enabled yet in your Firebase project.
           </p>
           <ol className="text-sm text-left bg-white border rounded-lg p-4 space-y-2 text-muted-foreground">
-            <li><span className="font-medium text-foreground">1.</span> Go to <strong>Firebase Console → Firestore Database</strong></li>
-            <li><span className="font-medium text-foreground">2.</span> Click <strong>Create database</strong> → choose <strong>Start in test mode</strong></li>
-            <li><span className="font-medium text-foreground">3.</span> Go to the <strong>Rules</strong> tab and publish:</li>
-            <li className="bg-muted rounded p-2 font-mono text-xs break-all">{"allow read, write: if request.auth != null;"}</li>
-            <li><span className="font-medium text-foreground">4.</span> Reload this page</li>
+            <li><strong>1.</strong> Firebase Console → <strong>Firestore Database</strong></li>
+            <li><strong>2.</strong> Click <strong>Create database</strong> → Start in test mode</li>
+            <li><strong>3.</strong> Rules tab → publish: <code className="bg-muted px-1 rounded">allow read, write: if request.auth != null;</code></li>
+            <li><strong>4.</strong> Reload this page</li>
           </ol>
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full py-2 px-4 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
+          <button onClick={() => window.location.reload()} className="w-full py-2 px-4 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90">
             Reload Page
           </button>
         </div>
@@ -245,7 +240,84 @@ function RootRedirect() {
     );
   }
 
-  return null;
+  // Firestore is reachable but this user has no profile doc yet
+  // (e.g. registered before Firestore was set up, or profile write failed)
+  const handleCreateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser || !name.trim()) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const data: any = { name: name.trim(), email: currentUser.email, role, createdAt: Timestamp.now() };
+      if (role === "tenant") data.unit = unit;
+      await setDoc(doc(db, "users", currentUser.uid), data);
+      // onSnapshot in AuthContext will pick up the new doc automatically
+    } catch (err: any) {
+      setSaveError(err.message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+      <div className="bg-white border rounded-xl shadow-md p-8 w-full max-w-sm space-y-5">
+        <div className="text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-white text-xl mb-3">🔧</div>
+          <h2 className="text-xl font-bold">Complete Your Profile</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Your account exists but needs a profile. Fill in your details to continue.
+          </p>
+        </div>
+        <form onSubmit={handleCreateProfile} className="space-y-4">
+          <div className="space-y-1">
+            <label className="text-sm font-medium">Full Name</label>
+            <input
+              required
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="Your name"
+              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm font-medium">Role</label>
+            <select
+              value={role}
+              onChange={e => setRole(e.target.value as UserRole)}
+              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="tenant">Tenant</option>
+              <option value="technician">Technician</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          {role === "tenant" && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Unit / Apt Number</label>
+              <input
+                required
+                value={unit}
+                onChange={e => setUnit(e.target.value)}
+                placeholder="e.g. 4B"
+                className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+          )}
+          {saveError && <p className="text-xs text-destructive">{saveError}</p>}
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full py-2 px-4 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90 disabled:opacity-60"
+          >
+            {saving ? "Saving…" : "Continue to Dashboard"}
+          </button>
+        </form>
+        <button onClick={logout} className="w-full text-xs text-muted-foreground hover:underline">
+          Sign out and use a different account
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function Router() {
