@@ -10,6 +10,8 @@ import { doc, updateDoc, arrayUnion, onSnapshot, collection, query, where, getDo
 import { db } from "@/firebase/config";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { CategoryIcon } from "./CategoryIcon";
+import { Star } from "lucide-react";
 
 interface RequestModalProps {
   requestId: string | null;
@@ -91,6 +93,19 @@ export function RequestModal({ requestId, open, onOpenChange }: RequestModalProp
       toast({ title: "Error adding note", description: err.message, variant: "destructive" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRate = async (rating: number) => {
+    if (!requestId) return;
+    try {
+      await updateDoc(doc(db, "requests", requestId), {
+        satisfactionRating: rating,
+        ratedAt: Timestamp.now()
+      });
+      toast({ title: "Thank you for your feedback!" });
+    } catch (err: any) {
+      toast({ title: "Error submitting rating", description: err.message, variant: "destructive" });
     }
   };
 
@@ -183,6 +198,39 @@ export function RequestModal({ requestId, open, onOpenChange }: RequestModalProp
                       )}
                     </div>
                   </section>
+                  
+                  {request.status === "Resolved" && (
+                    <section className="pt-6 border-t mt-6">
+                      <h3 className="text-sm font-semibold mb-2">Tenant Satisfaction</h3>
+                      {request.satisfactionRating ? (
+                        <div className="flex gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star 
+                              key={star} 
+                              className={`h-5 w-5 ${star <= request.satisfactionRating ? "fill-amber-500 text-amber-500" : "text-muted-foreground"}`} 
+                            />
+                          ))}
+                        </div>
+                      ) : userProfile?.role === "tenant" ? (
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">How satisfied are you with the resolution of this issue?</p>
+                          <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button 
+                                key={star}
+                                onClick={() => handleRate(star)}
+                                className="hover:scale-110 transition-transform focus:outline-none"
+                              >
+                                <Star className="h-6 w-6 text-muted-foreground hover:fill-amber-500 hover:text-amber-500" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic">Not rated yet.</p>
+                      )}
+                    </section>
+                  )}
                 </div>
               </ScrollArea>
 
@@ -242,7 +290,10 @@ export function RequestModal({ requestId, open, onOpenChange }: RequestModalProp
                 <div className="space-y-4 pt-4 border-t mt-auto">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-muted-foreground">Category</label>
-                    <div className="text-sm font-medium">{request.category}</div>
+                    <div className="text-sm font-medium flex items-center gap-2">
+                      <CategoryIcon category={request.category} className="h-4 w-4 text-muted-foreground" />
+                      {request.category}
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-muted-foreground">Assigned To</label>

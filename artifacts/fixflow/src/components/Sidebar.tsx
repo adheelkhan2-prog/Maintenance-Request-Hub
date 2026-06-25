@@ -11,6 +11,7 @@ import {
   Briefcase,
   PlusCircle,
   Inbox,
+  CalendarDays,
   type LucideIcon
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -55,6 +56,7 @@ export function Sidebar() {
     technician: [
       { href: "/technician/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/technician/jobs", label: "My Jobs", icon: Briefcase, badge: activeJobsCount },
+      { href: "/technician/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/technician/settings", label: "Settings", icon: Settings },
     ],
     tenant: [

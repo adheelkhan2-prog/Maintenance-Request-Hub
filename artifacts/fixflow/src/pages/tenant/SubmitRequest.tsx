@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { UploadCloud, X } from "lucide-react";
+import { CategoryIcon } from "@/components/CategoryIcon";
 
 export default function SubmitRequest() {
   const { userProfile } = useAuth();
@@ -103,16 +104,22 @@ export default function SubmitRequest() {
                 <Label>Category</Label>
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>
+                      <div className="flex items-center gap-2">
+                        <CategoryIcon category={category} className="h-4 w-4" />
+                        <span>{category}</span>
+                      </div>
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Plumbing">Plumbing</SelectItem>
-                    <SelectItem value="Electrical">Electrical</SelectItem>
-                    <SelectItem value="HVAC">HVAC</SelectItem>
-                    <SelectItem value="Appliances">Appliances</SelectItem>
-                    <SelectItem value="Structural">Structural</SelectItem>
-                    <SelectItem value="Pest Control">Pest Control</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    {["Plumbing", "Electrical", "HVAC", "Appliances", "Structural", "Pest Control", "Other"].map(cat => (
+                      <SelectItem key={cat} value={cat}>
+                        <div className="flex items-center gap-2">
+                          <CategoryIcon category={cat} className="h-4 w-4 text-muted-foreground" />
+                          <span>{cat}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

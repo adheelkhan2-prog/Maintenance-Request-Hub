@@ -28,3 +28,6 @@ VITE_FIREBASE_PROJECT_ID = "maintenance-request-hub"
 VITE_FIREBASE_STORAGE_BUCKET = "maintenance-request-hub.firebasestorage.app"
 VITE_FIREBASE_MESSAGING_SENDER_ID = "694259755160"
 VITE_FIREBASE_APP_ID = "1:694259755160:web:933a6499c8742be49bc8ed"
+
+[nix]
+channel = "stable-25_05"

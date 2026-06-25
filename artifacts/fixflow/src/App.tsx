@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { TopBar } from "@/components/TopBar";
 import { Sidebar } from "@/components/Sidebar";
@@ -21,6 +22,7 @@ import AdminSettings from "@/pages/admin/Settings";
 
 import TechDashboard from "@/pages/technician/Dashboard";
 import MyJobs from "@/pages/technician/MyJobs";
+import TechCalendar from "@/pages/technician/Calendar";
 import TechSettings from "@/pages/technician/Settings";
 
 import MyRequests from "@/pages/tenant/MyRequests";
@@ -354,6 +356,9 @@ function Router() {
         <Route path="/technician/jobs">
           <ProtectedRoute allowedRoles={["technician"]}><MyJobs /></ProtectedRoute>
         </Route>
+        <Route path="/technician/calendar">
+          <ProtectedRoute allowedRoles={["technician"]}><TechCalendar /></ProtectedRoute>
+        </Route>
         <Route path="/technician/settings">
           <ProtectedRoute allowedRoles={["technician"]}><TechSettings /></ProtectedRoute>
         </Route>
@@ -378,15 +383,17 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AuthProvider>
-          <SeedData />
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </AuthProvider>
-      </TooltipProvider>
+      <ThemeProvider>
+        <TooltipProvider>
+          <AuthProvider>
+            <SeedData />
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </AuthProvider>
+        </TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

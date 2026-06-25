@@ -11,9 +11,11 @@ import { AlertCircle, CheckCircle2, Clock, Wrench, ArrowRight } from "lucide-rea
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { RequestModal } from "@/components/RequestModal";
+import { isOverdue } from "@/lib/isOverdue";
+import { Badge } from "@/components/ui/badge";
 
 export default function AdminDashboard() {
-  const [metrics, setMetrics] = useState({ open: 0, inProgress: 0, resolved: 0 });
+  const [metrics, setMetrics] = useState({ open: 0, inProgress: 0, resolved: 0, overdue: 0 });
   const [recentRequests, setRecentRequests] = useState<any[]>([]);
   const [team, setTeam] = useState<any[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
@@ -22,14 +24,16 @@ export default function AdminDashboard() {
     // Listen to metrics
     const qMetrics = query(collection(db, "requests"));
     const unsubMetrics = onSnapshot(qMetrics, (snap) => {
-      let open = 0, inProgress = 0, resolved = 0;
+      let open = 0, inProgress = 0, resolved = 0, overdue = 0;
       snap.forEach(doc => {
-        const status = doc.data().status;
+        const data = doc.data();
+        const status = data.status;
         if (status === "Open" || status === "Urgent") open++;
         if (status === "In Progress") inProgress++;
         if (status === "Resolved") resolved++;
+        if (status !== "Resolved" && isOverdue(data.createdAt)) overdue++;
       });
-      setMetrics({ open, inProgress, resolved });
+      setMetrics({ open, inProgress, resolved, overdue });
     });
 
     // Listen to recent requests
@@ -62,7 +66,7 @@ export default function AdminDashboard() {
         <MetricCard 
           title="Open Requests" 
           value={metrics.open} 
-          icon={<AlertCircle className="h-4 w-4 text-orange-500" />}
+          icon={<AlertCircle className="h-4 w-4 text-amber-500" />}
         />
         <MetricCard 
           title="In Progress" 
@@ -72,13 +76,13 @@ export default function AdminDashboard() {
         <MetricCard 
           title="Resolved" 
           value={metrics.resolved} 
-          icon={<CheckCircle2 className="h-4 w-4 text-green-500" />}
+          icon={<CheckCircle2 className="h-4 w-4 text-emerald-500" />}
         />
         <MetricCard 
-          title="Avg Resolution" 
-          value="2.4 days" 
-          icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-          description="-0.2 days from last month"
+          title="Overdue" 
+          value={metrics.overdue} 
+          icon={<Clock className="h-4 w-4 text-red-500" />}
+          description=">48 hrs unresolved"
         />
       </div>
 
@@ -114,7 +118,12 @@ export default function AdminDashboard() {
                   recentRequests.map((req) => (
                     <TableRow key={req.id}>
                       <TableCell>
-                        <div className="font-medium text-sm">{req.title}</div>
+                        <div className="font-medium text-sm flex items-center gap-2">
+                          {req.title}
+                          {req.status !== "Resolved" && isOverdue(req.createdAt) && (
+                            <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-500 text-[10px] px-1.5 py-0">Overdue</Badge>
+                          )}
+                        </div>
                         <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
                           <PriorityDot priority={req.priority} />
                           <span>•</span>

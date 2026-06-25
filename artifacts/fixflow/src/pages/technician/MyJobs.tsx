@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { RequestModal } from "@/components/RequestModal";
 import { CheckCircle, Clock } from "lucide-react";
+import { CategoryIcon } from "@/components/CategoryIcon";
 
 export default function MyJobs() {
   const { userProfile } = useAuth();
@@ -105,6 +106,11 @@ function JobCard({ job, onClick, onMarkResolved }: { job: any, onClick: () => vo
             <CardTitle className="text-lg">{job.title}</CardTitle>
             <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
               <PriorityDot priority={job.priority} />
+              <span>•</span>
+              <div className="flex items-center gap-1 font-medium text-foreground">
+                <CategoryIcon category={job.category} className="h-3 w-3" />
+                <span>{job.category}</span>
+              </div>
               <span>•</span>
               <span className="font-medium text-foreground">Unit {job.unit}</span>
               <span>•</span>

@@ -9,6 +9,7 @@ import { RequestModal } from "@/components/RequestModal";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { PlusCircle } from "lucide-react";
+import { CategoryIcon } from "@/components/CategoryIcon";
 
 export default function MyRequests() {
   const { userProfile } = useAuth();
@@ -64,7 +65,10 @@ export default function MyRequests() {
                   <div>
                     <CardTitle className="text-lg">{req.title}</CardTitle>
                     <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
-                      <span>{req.category}</span>
+                      <div className="flex items-center gap-1">
+                        <CategoryIcon category={req.category} className="h-3 w-3" />
+                        <span>{req.category}</span>
+                      </div>
                       <span>•</span>
                       <span>Submitted {req.createdAt?.toDate ? format(req.createdAt.toDate(), "MMM d, yyyy") : ""}</span>
                     </div>

@@ -1,20 +1,35 @@
 import { useEffect, useState } from "react";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, getDocs } from "firebase/firestore";
 import { db } from "@/firebase/config";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Mail, Phone, Wrench, UserPlus } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 
 export default function Team() {
   const [technicians, setTechnicians] = useState<any[]>([]);
+  const [workload, setWorkload] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const q = query(collection(db, "users"), where("role", "==", "technician"));
-    const unsub = onSnapshot(q, (snap) => {
-      setTechnicians(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const unsub = onSnapshot(q, async (snap) => {
+      const techs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setTechnicians(techs);
+      
+      const workloads: Record<string, number> = {};
+      await Promise.all(techs.map(async (tech) => {
+        const jobsQuery = query(
+          collection(db, "requests"), 
+          where("assignedTo", "==", tech.id), 
+          where("status", "in", ["Open", "In Progress", "Urgent"])
+        );
+        const jobsSnap = await getDocs(jobsQuery);
+        workloads[tech.id] = jobsSnap.size;
+      }));
+      setWorkload(workloads);
       setLoading(false);
     });
     return () => unsub();
@@ -71,6 +86,21 @@ export default function Team() {
                 <div className="pt-4 flex gap-2">
                   <Button variant="outline" className="w-full text-xs" size="sm">View Jobs</Button>
                   <Button variant="outline" className="w-full text-xs" size="sm">Edit Profile</Button>
+                </div>
+                <div className="pt-2">
+                  <div className="flex justify-between text-xs mb-1 font-medium">
+                    <span>{workload[tech.id] || 0} active jobs</span>
+                    <span className="text-muted-foreground">Capacity</span>
+                  </div>
+                  <div className="w-full bg-secondary/30 rounded-full h-2 overflow-hidden">
+                    <div 
+                      className={`h-full ${
+                        (workload[tech.id] || 0) < 4 ? 'bg-emerald-500' : 
+                        (workload[tech.id] || 0) <= 7 ? 'bg-amber-500' : 'bg-red-500'
+                      }`}
+                      style={{ width: `${Math.min(((workload[tech.id] || 0) / 10) * 100, 100)}%` }}
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>
